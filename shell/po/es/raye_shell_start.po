@@ -306,4 +306,3 @@ msgstr "Ancho"
 msgctxt "tile size"
 msgid "Large"
 msgstr "Grande"
-

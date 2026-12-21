@@ -57,8 +57,18 @@ PlasmoidItem {
         readonly property bool showPins: Logic.showPins(ShellSettings.multiDisplayApps, mainScreen)
         onShowPinsChanged: if (ready) launcherList = wantedLaunchers()
 
+        // saved pins left out of the row: their app is not installed
+        property var missingPins: []
+
         function wantedLaunchers() {
-            return showPins ? Logic.launchersForPinned(ShellSettings.taskbarPinned) : []
+            missingPins = Logic.missingPins(ShellSettings.taskbarPinned, id => Launcher.isInstalled(id), launcherList)
+            return showPins ? Logic.launchersForPinned(ShellSettings.taskbarPinned.filter(id => missingPins.indexOf(id) < 0)) : []
+        }
+
+        function updateLaunchers() {
+            const urls = wantedLaunchers()
+            if (!Logic.sameList(urls, Logic.launchersForPinned(Logic.pinnedForLaunchers(launcherList))))
+                launcherList = urls
         }
 
         virtualDesktop: virtualDesktopInfo.currentDesktop
@@ -93,7 +103,7 @@ PlasmoidItem {
             // a taskbar without the pins never writes them
             if (!ready || !showPins)
                 return
-            const ids = Logic.pinnedForLaunchers(launcherList)
+            const ids = Logic.withMissingPins(Logic.pinnedForLaunchers(launcherList), ShellSettings.taskbarPinned, missingPins)
             if (!Logic.sameList(ids, ShellSettings.taskbarPinned))
                 ShellSettings.taskbarPinned = ids
         }
@@ -106,9 +116,15 @@ PlasmoidItem {
     Connections {
         target: ShellSettings
         function onTaskbarChanged() {
-            const urls = tasksModel.wantedLaunchers()
-            if (!Logic.sameList(urls, Logic.launchersForPinned(Logic.pinnedForLaunchers(tasksModel.launcherList))))
-                tasksModel.launcherList = urls
+            tasksModel.updateLaunchers()
+        }
+    }
+
+    // an app installed or removed: its pin comes back or goes
+    Connections {
+        target: Launcher
+        function onAppsChanged() {
+            tasksModel.updateLaunchers()
         }
     }
 
