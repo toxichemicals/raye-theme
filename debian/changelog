@@ -1,3 +1,10 @@
+raye-theme (1.1.0~dev1ubuntu1) resolute; urgency=medium
+
+  * Tests were fixed. Six failing tests prevented compiling on Raye Linux
+    devices, so I fixed them. 
+
+ -- toxichemicals <toxichemicals@proton.me>  Tue, 22 Dec 2026 08:32:40 -0500
+
 raye-theme (1.1.0~dev1) resolute; urgency=medium
 
   * First 4.0 build, for the Dev channel.
