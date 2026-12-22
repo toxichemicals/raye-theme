@@ -10,6 +10,10 @@
 #include "activeoutput.h"
 #include "launcher.h"
 #include "motion.h"
+#include "processender.h"
+
+#include <KConfigGroup>
+#include <KSharedConfig>
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -21,6 +25,7 @@
 #include <QQuickWindow>
 #include <QScopeGuard>
 #include <QDir>
+#include <QProcess>
 #include <QStandardPaths>
 #include <QSignalSpy>
 #include <QTest>
@@ -125,6 +130,10 @@ private Q_SLOTS:
         QTest::newRow("RayeSlider") << QByteArray("RayeSlider { from: 0; to: 100; value: 40 }");
         QTest::newRow("RayeToggleTile") << QByteArray("RayeToggleTile { text: \"Wi-Fi\"; iconName: \"network-wireless\"; split: true; checked: true }");
         QTest::newRow("RayeTooltip") << QByteArray("RayeTooltip { text: \"Search\" }");
+        QTest::newRow("GlassPlate") << QByteArray("GlassPlate { width: 60; height: 40; open: true; hovered: true; pointerX: 20 }");
+        QTest::newRow("GlassPlate plain") << QByteArray("GlassPlate { width: 60; height: 40; current: true; plain: true; dark: true }");
+        QTest::newRow("StartOrb") << QByteArray("StartOrb { hovered: true; Rectangle { anchors.centerIn: parent; width: 16; height: 16 } }");
+        QTest::newRow("BarBackground") << QByteArray("BarBackground { width: 400; height: 40; edge: \"left\"; frosted: true }");
     }
 
     void components()
@@ -201,6 +210,48 @@ private Q_SLOTS:
         QTest::qWait(100);
         QCOMPARE(height(), three);
         QMetaObject::invokeMethod(menu, "close");
+    }
+
+    // Down and Up go from row to row, past separators and disabled rows and
+    // round the ends; Return does what the row says
+    void panelMenuKeys()
+    {
+        QQmlEngine engine;
+        engineSetup(engine);
+        auto o = load(engine, "import QtQuick\nimport QtQuick.Window\nimport org.raye.shell\nimport org.raye.ui\n"
+                              "Window {\n"
+                              "  width: 400; height: 300; visible: true\n"
+                              "  property alias menu: m\n"
+                              "  property string chosen\n"
+                              "  Item { id: anchor; y: 250; width: 40; height: 40 }\n"
+                              "  function show() { m.open(anchor, 20) }\n"
+                              "  PanelMenu { id: m\n"
+                              "    RayeMenuItem { text: 'A'; onTriggered: chosen = text }\n"
+                              "    RayeMenuSeparator {}\n"
+                              "    RayeMenuItem { text: 'B'; enabled: false }\n"
+                              "    RayeMenuItem { text: 'C'; onTriggered: chosen = text }\n"
+                              "  }\n"
+                              "}");
+        QVERIFY(o);
+        auto *menu = o->property("menu").value<QObject *>();
+        QVERIFY(menu);
+        QMetaObject::invokeMethod(o.get(), "show");
+        auto *dialog = menu->findChild<QWindow *>();
+        QVERIFY(dialog);
+        QTRY_VERIFY(dialog->isActive());
+        const auto after = [&](Qt::Key key) {
+            QTest::keyClick(dialog, key);
+            return menu->property("currentIndex").toInt();
+        };
+        QCOMPARE(after(Qt::Key_Down), 0);
+        QCOMPARE(after(Qt::Key_Down), 3);
+        QCOMPARE(after(Qt::Key_Down), 0);
+        QCOMPARE(after(Qt::Key_Up), 3);
+        QCOMPARE(after(Qt::Key_Home), 0);
+        QCOMPARE(after(Qt::Key_End), 3);
+        QTest::keyClick(dialog, Qt::Key_Return);
+        QCOMPARE(o->property("chosen").toString(), u"C"_s);
+        QTRY_VERIFY(!menu->property("opened").toBool());
     }
 
     // A row whose label changes after it is added (a translation, a font
@@ -410,6 +461,46 @@ private Q_SLOTS:
         QCOMPARE(o->property("t").toReal(), 0.0);
     }
 
+    // the Windows 7 look: small corners, blue glass with a light line
+    // inside a dark rim, and a wider strip to show the desktop
+    void glassInWindows7()
+    {
+        const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+        QDir().mkpath(dir);
+        QFile f(dir + u"/rayeshellrc"_s);
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write("[Appearance]\nLook=windows7\n");
+        f.close();
+        auto removeFile = qScopeGuard([&] { QFile::remove(f.fileName()); });
+        QQmlEngine engine;
+        engineSetup(engine);
+        auto o = load(engine, "import QtQuick\nimport org.raye.shell\nItem { width: 300; height: 200;"
+                              " property real r: ShellTokens.radiusButton; property real f: ShellTokens.radiusFlyout;"
+                              " property bool w: ShellTokens.windows7; property bool ten: ShellTokens.windows10;"
+                              " property int strip: ShellTokens.showDesktopWidth;"
+                              " property color solid: ShellTokens.acrylicSolid; property color glass: ShellTokens.acrylic;"
+                              " property color ink: ShellTokens.text;"
+                              " AcrylicSurface { anchors.fill: parent } }");
+        QVERIFY(o);
+        QVERIFY(o->property("w").toBool());
+        QVERIFY(!o->property("ten").toBool());
+        QCOMPARE(o->property("r").toReal(), 3.0);
+        QCOMPARE(o->property("f").toReal(), 6.0);
+        QCOMPARE(o->property("strip").toInt(), 15);
+        const QColor solid = o->property("solid").value<QColor>();
+        const QColor glass = o->property("glass").value<QColor>();
+        QCOMPARE(solid.alpha(), 255);
+        QVERIFY(glass.alpha() < 255);
+        // more blue than red, in both modes
+        QVERIFY(solid.blue() > solid.red());
+        QVERIFY(glass.blue() > glass.red());
+        // text stays readable on the plain version
+        QVERIFY2(contrast(o->property("ink").value<QColor>(), solid) >= 4.5, "text on the plain glass");
+        auto *edge = o->findChild<QQuickItem *>(u"acrylicGlassEdge"_s);
+        QVERIFY(edge);
+        QVERIFY(edge->isVisible());
+    }
+
     void textContrast_data()
     {
         QTest::addColumn<QString>("mode");
@@ -524,6 +615,46 @@ private Q_SLOTS:
         QVERIFY(!l.endProcess(1));
         QVERIFY(!l.endProcess(QCoreApplication::applicationPid()));
         QVERIFY(!l.endProcess(-5));
+    }
+
+    // the app is asked first and gets to save; one that does not listen is
+    // stopped after a while, or at once when it is chosen again
+    void endTaskAsksFirst_data()
+    {
+        QTest::addColumn<QString>("script");
+        QTest::addColumn<int>("grace");
+        QTest::addColumn<bool>("twice");
+        QTest::addColumn<bool>("saved");
+        const QString deaf = u"trap '' TERM; echo ready; while :; do sleep 0.1; done"_s;
+        QTest::newRow("saves and ends") << u"trap 'echo saved; exit 0' TERM; echo ready; while :; do sleep 0.1; done"_s << 20000 << false << true;
+        QTest::newRow("does not listen") << deaf << 500 << false << false;
+        QTest::newRow("chosen again") << deaf << 20000 << true << false;
+    }
+
+    void endTaskAsksFirst()
+    {
+        QFETCH(QString, script);
+        QFETCH(int, grace);
+        QFETCH(bool, twice);
+        QFETCH(bool, saved);
+        QProcess app;
+        app.start(u"sh"_s, {u"-c"_s, script});
+        QVERIFY(app.waitForReadyRead());
+        QCOMPARE(app.readAll().trimmed(), "ready");
+        ProcessEnder ender{std::chrono::milliseconds(grace)};
+        const qint64 pid = app.processId();
+        QVERIFY(ender.end(pid));
+        if (!saved) {
+            QTest::qWait(200);
+            QCOMPARE(app.state(), QProcess::Running);
+        }
+        if (twice)
+            QVERIFY(ender.end(pid));
+        QTRY_COMPARE_WITH_TIMEOUT(app.state(), QProcess::NotRunning, 10000);
+        QCOMPARE(app.exitStatus(), saved ? QProcess::NormalExit : QProcess::CrashExit);
+        QCOMPARE(app.readAll().trimmed(), saved ? QByteArray("saved") : QByteArray());
+        // gone: nothing is ended in its place
+        QVERIFY(!ender.end(pid));
     }
 
     void parentOfAProcess()
@@ -891,6 +1022,44 @@ private Q_SLOTS:
 
     // along the taskbar the second tooltip comes at once, then after a
     // pause the half second wait is back
+    // what a bar or a panel reads before it draws see-through: the
+    // compositor can blur and "Transparency effects" is on
+    void blurIsAvailable()
+    {
+        const QString path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdeglobals"_s;
+        auto restore = qScopeGuard([&] {
+            BlurBehind::setCompositor(nullptr, nullptr);
+            QFile::remove(path);
+        });
+        QFile::remove(path);
+        BlurBehind::setCompositor(
+            [] {
+                return false;
+            },
+            [](QWindow *, bool, const QRegion &) { });
+        {
+            BlurBehind none;
+            QVERIFY(!none.available());
+        }
+        BlurBehind::setCompositor(
+            [] {
+                return true;
+            },
+            [](QWindow *, bool, const QRegion &) { });
+        {
+            BlurBehind blur;
+            QVERIFY(blur.available());
+        }
+
+        // "Transparency effects" turned off in Settings
+        QFile globals(path);
+        QVERIFY(globals.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        globals.write("[Raye]\nTransparencyEffects=false\n");
+        globals.close();
+        BlurBehind off;
+        QVERIFY(!off.available());
+    }
+
     void nextTooltipComesQuickly()
     {
         QQmlEngine engine;

@@ -18,6 +18,7 @@ set(_raye_shell_lib_sources
     src/updatestate.cpp
     src/recentlyadded.cpp
     src/launcher.cpp
+    src/processender.cpp
     src/globalshortcut.cpp
     src/motion.cpp
     src/blurbehind.cpp
@@ -44,6 +45,9 @@ set(_raye_shell_lib_qml
     RayeTooltip.qml
     TooltipWarmth.qml
     PanelMenu.qml
+    GlassPlate.qml
+    StartOrb.qml
+    BarBackground.qml
     BarEdge.js)
 set(_raye_shell_lib_qml_files "")
 foreach(_file IN LISTS _raye_shell_lib_qml)

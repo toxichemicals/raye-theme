@@ -10,6 +10,7 @@
 // are logical pixels at 100 %; KWin scales them.
 
 #include <QColor>
+#include <QPainterPath>
 #include <QRectF>
 #include <QString>
 
@@ -41,6 +42,11 @@ struct Corners {
     qreal bottomLeft = 0;
 };
 
+//* the look [Appearance] Look of rayeshellrc names: "windows10", "win10" or
+//* "10"; "windows7", "win7" or "7"; anything else is the Windows 11 look
+enum class Look { Windows11, Windows10, Windows7 };
+Look lookFor(const QString &value);
+
 //* [Appearance] Look of rayeshellrc names the Windows 10 look ("windows10",
 //* "win10" or "10"); anything else is the Windows 11 look
 bool isWindows10Look(const QString &value);
@@ -53,6 +59,10 @@ Corners cornersFor(qreal radius, bool maximized, Qt::Edges adjacentScreenEdges);
 
 //* the 10 px glyph area centred in a caption button, on the device pixel grid
 QRectF glyphRect(const QRectF &buttonRect, qreal scale);
+
+//* the outline of the close cross in \a glyph, to be filled: Qt draws a thin
+//* diagonal line half a pixel off, which leaves the cross grey and crooked
+QPainterPath closeCross(const QRectF &glyph, qreal stroke);
 
 //* backplate of a caption button; invalid when nothing is drawn
 QColor buttonBackground(bool close, bool hovered, bool pressed, const QColor &titleBar, bool dark);

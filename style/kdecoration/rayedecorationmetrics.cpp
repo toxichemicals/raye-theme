@@ -5,6 +5,7 @@
 
 #include "rayedecorationmetrics.h"
 
+#include <QPainterPathStroker>
 #include <QtMath>
 
 namespace Raye
@@ -36,10 +37,21 @@ const QColor closeRedPressed(0xC2, 0x2A, 0x44);
 const QColor dayInk(0x1A, 0x10, 0x28);
 }
 
-bool isWindows10Look(const QString &value)
+Look lookFor(const QString &value)
 {
     const QString v = value.trimmed().toLower();
-    return v == QLatin1String("windows10") || v == QLatin1String("win10") || v == QLatin1String("10");
+    if (v == QLatin1String("windows10") || v == QLatin1String("win10") || v == QLatin1String("10")) {
+        return Look::Windows10;
+    }
+    if (v == QLatin1String("windows7") || v == QLatin1String("win7") || v == QLatin1String("7")) {
+        return Look::Windows7;
+    }
+    return Look::Windows11;
+}
+
+bool isWindows10Look(const QString &value)
+{
+    return lookFor(value) == Look::Windows10;
 }
 
 qreal cornerRadiusFor(bool windows10)
@@ -69,6 +81,22 @@ QRectF glyphRect(const QRectF &buttonRect, qreal scale)
     const QPointF centre(buttonRect.center());
     const qreal half(GlyphSize / 2.0);
     return QRectF(snap(centre.x() - half, scale), snap(centre.y() - half, scale), GlyphSize, GlyphSize);
+}
+
+QPainterPath closeCross(const QRectF &glyph, qreal stroke)
+{
+    const QRectF ends(glyph.adjusted(stroke / 2, stroke / 2, -stroke / 2, -stroke / 2));
+    QPainterPath lines;
+    lines.moveTo(ends.topLeft());
+    lines.lineTo(ends.bottomRight());
+    lines.moveTo(ends.topRight());
+    lines.lineTo(ends.bottomLeft());
+    QPainterPathStroker stroker;
+    stroker.setWidth(stroke);
+    stroker.setCapStyle(Qt::RoundCap);
+    QPainterPath outline(stroker.createStroke(lines));
+    outline.setFillRule(Qt::WindingFill);
+    return outline;
 }
 
 QColor buttonBackground(bool close, bool hovered, bool pressed, const QColor &titleBar, bool dark)

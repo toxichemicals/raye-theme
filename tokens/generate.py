@@ -353,6 +353,9 @@ def colors_file(tokens, mode):
     general["ColorScheme"] = info["scheme"]
     general["Name"] = info["name"]
     general["Name[fr]"] = info["name_fr"]
+    # Machine translation (2026-12), please review.
+    for lang, word in info["names"].items():
+        general["Name[%s]" % lang] = word
     for k in sorted(general, key=lambda k: (k.lower(), k)):
         v = general[k]
         out.append("%s=%s" % (k, kde_value(tokens, v, mode) if not isinstance(v, str) else v))
@@ -373,6 +376,9 @@ def konsole_file(tokens, mode):
            "[General]",
            "Description=%s" % info["name"],
            "Description[fr]=%s" % info["name_fr"],
+           # Machine translation (2026-12), please review.
+           "# Machine translation (2026-12), please review.",
+           *("Description[%s]=%s" % item for item in info["names"].items()),
            "Opacity=%g" % term["opacity"],
            "Blur=%s" % ("true" if term["blur"] else "false"),
            "Wallpaper=", ""]
@@ -705,7 +711,7 @@ def qml_selection_seeds(tokens, mode):
 
 QML_LOOK = """\
     // --- the look: rayeshellrc [Appearance] Look ----------------------
-    // "windows11" (the default) or "windows10", the one switch every Raye
+    // "windows11" (the default), "windows10" or "windows7", the one switch every Raye
     // app follows. The plugin's LookReader follows the file live; without
     // the plugin (the source tree, a login screen) the look is the
     // default. forceLook pins it, like forceMode.
@@ -715,6 +721,7 @@ QML_LOOK = """\
     readonly property string look: knownLook(forceLook !== "" ? forceLook
                                              : _lookReader ? _lookReader.look : %(default)s)
     readonly property bool windows10: look === "windows10"
+    readonly property bool windows7: look === "windows7"
     // the mark of the selected row in a list: "pill" or "bar"
     readonly property string navIndicator: windows10 ? %(w10nav)s : %(w11nav)s
 
@@ -790,11 +797,15 @@ def tokens_qml(tokens):
     out.append("")
     out.append("    // --- corner radius ------------------------------------------------")
     square = tokens["looks"]["windows10"]["radius"]
+    glass = tokens["looks"]["windows7"].get("radius", {})
     for name, value in tokens["radius"].items():
         if name == "about":
             continue
         prop = "radius" + name[:1].upper() + name[1:]
-        if name in square:
+        if name in square and name in glass:
+            out.append("    readonly property real %s: windows10 ? %s : windows7 ? %s : %s"
+                       % (prop, qml_num(square[name]), qml_num(glass[name]), qml_num(value)))
+        elif name in square:
             out.append("    readonly property real %s: windows10 ? %s : %s"
                        % (prop, qml_num(square[name]), qml_num(value)))
         else:

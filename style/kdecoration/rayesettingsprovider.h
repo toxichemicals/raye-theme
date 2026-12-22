@@ -8,6 +8,7 @@
 
 #include "raye.h"
 #include "rayedecoration.h"
+#include "rayedecorationmetrics.h"
 #include "rayesettings.h"
 
 #include <KConfigWatcher>
@@ -31,11 +32,16 @@ public:
     //* internal settings for given decoration
     InternalSettingsPtr internalSettings(Decoration *) const;
 
-    //* [Appearance] Look of rayeshellrc is the Windows 10 look
+    //* [Appearance] Look of rayeshellrc
+    DecorationMetrics::Look look() const;
     bool windows10() const;
+    bool windows7() const;
+
+    //* kdeglobals [Raye] TransparencyEffects (Settings > Personalization > Colors), true when not set
+    bool transparencyEffects() const;
 
 Q_SIGNALS:
-    //* the look changed: every decoration reconfigures
+    //* the look or the transparency effects changed: every decoration reconfigures
     void lookChanged();
 
 public Q_SLOTS:
@@ -59,8 +65,14 @@ private:
     //* the shell's options (rayeshellrc), for the look
     KSharedConfigPtr m_shellConfig;
     KConfigWatcher::Ptr m_shellWatcher;
-    bool m_windows10 = false;
+    DecorationMetrics::Look m_look = DecorationMetrics::Look::Windows11;
     void readLook();
+
+    //* kdeglobals, for the transparency effects
+    KSharedConfigPtr m_globalConfig;
+    KConfigWatcher::Ptr m_globalWatcher;
+    bool m_transparencyEffects = true;
+    void readTransparencyEffects();
 
     //* singleton
     static SettingsProvider *s_self;

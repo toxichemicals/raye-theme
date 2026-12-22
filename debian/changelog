@@ -1,14 +1,41 @@
+raye-theme (1.1.0~dev1) resolute; urgency=medium
+
+  * First 4.0 build, for the Dev channel.
+  * The X that closes a window is straight and clear at every screen size.
+  * The taskbar can show the battery percentage (off by default).
+
+ -- techoraye <techoraye@users.noreply.github.com>  Tue, 22 Dec 2026 13:00:00 +0000
+
+raye-theme (1.0.33) resolute; urgency=medium
+
+  * The taskbar can show the battery percentage (off by default).
+  * New apps get their desktop shortcut also after an update installed while
+    signed in.
+
+ -- techoraye <techoraye@users.noreply.github.com>  Tue, 22 Dec 2026 10:10:00 +0000
+
+raye-theme (1.0.32) resolute; urgency=medium
+
+  * A taskbar menu or window preview stays with its app when another app
+    closes: "End task", "Close window" and "Unpin" no longer hit the app next
+    to it, and the menu closes when its app is gone.
+  * "End task" first asks the app to stop, and ends it after five seconds or
+    when chosen again.
+  * The arrow keys move through the taskbar menus again.
+
+ -- techoraye <techoraye@users.noreply.github.com>  Tue, 22 Dec 2026 10:05:00 +0000
+
 raye-theme (1.0.31) resolute; urgency=medium
 
-  * Raye 4.0: Start speaks German, Spanish, French, Italian, Brazilian
+  * Start speaks German, Spanish, French, Italian, Brazilian
     Portuguese, Russian and Ukrainian again.
   * The taskbar hides a pinned app that is not installed, and shows it again
     once it is.
   * Taskbar menus no longer resize for ever when two sizes arrive at once.
-  * "Clear all" empties the Windows 10 Action Center.
+  * "Clear all" empties the Windows 10 Action Center, which also shows the
+    notifications from before it was first opened, as plain text.
   * The lock screen takes the password again after suspend.
   * A volume slider in the taskbar window previews.
-  * The taskbar can show the battery percentage (off by default).
 
  -- techoraye <techoraye@users.noreply.github.com>  Mon, 21 Dec 2026 22:39:22 +0000
 
