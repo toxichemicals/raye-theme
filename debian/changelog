@@ -1,11 +1,3 @@
-raye-theme (1.0.30ubuntu1) resolute; urgency=medium
-
-  * The themes repo will now actually compile on Raye Linux devices
-    themselves; granted they have the dependencies installed. All tests pass
-    on both my Raye Linux laptop and my main Raye Linux PC.
-
- -- toxichemicals <toxichemicals@proton.me>  Tue, 22 Dec 2026 08:26:16 -0500
-
 raye-theme (1.0.30) resolute; urgency=medium
 
   * Raye 3.0: Steam games show their own icon in the taskbar.
